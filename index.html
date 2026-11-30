@@ -320,6 +320,7 @@
   .c-tutor{background:rgba(16,185,129,.24); color:#d1fae5}
   .c-golf{background:rgba(163,230,53,.22); color:#ecfccb}
   .c-hol{background:rgba(245,158,11,.3); color:#fef3c7}
+  .c-trial{background:rgba(236,72,153,.28); color:#fce7f3}
 
   .day-panel{
     background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:16px;
@@ -725,6 +726,10 @@
     { s:"2026-11-28", e:"2026-11-28", title:"학교 크리스마스 바자", time:"종일", ic:"🎪", cls:"c-school", meta:"학사 일정" },
     { s:"2026-12-02", e:"2026-12-02", title:"디지털 웰빙 워크숍", time:"부모", ic:"💡", cls:"c-school", meta:"부모 대상 · 시간·장소 공지 확인" },
     { s:"2026-12-05", e:"2026-12-05", title:"커뮤니티 축구 대회", time:"종일", ic:"⚽", cls:"c-school", meta:"학사 일정" },
+    { s:"2026-12-09", e:"2026-12-09", title:"U11 FOBISIA 트라이얼 · 육상", time:"07:00–07:45", ic:"🏃", cls:"c-trial", meta:"교내 운동장 · 직접 등교", early:true },
+    { s:"2026-12-10", e:"2026-12-10", title:"U11 FOBISIA 트라이얼 · 축구", time:"14:40–16:00", ic:"⚽", cls:"c-trial", meta:"교내 운동장 · 4회 중 2회" },
+    { s:"2026-12-11", e:"2026-12-11", title:"U11 FOBISIA 트라이얼 · 수영", time:"07:00–07:45", ic:"🏊", cls:"c-trial", meta:"교내 수영장 · 직접 등교", early:true },
+    { s:"2026-12-11", e:"2026-12-11", title:"U11 FOBISIA 트라이얼 · 티볼", time:"14:40–16:00", ic:"⚾", cls:"c-trial", meta:"교내 운동장 · 4회 모두 참석해야 선발" },
     { s:"2026-12-10", e:"2026-12-10", title:"크리스마스 캐롤 행사", time:"종일", ic:"🎶", cls:"c-school", meta:"학사 일정" },
     { s:"2026-12-17", e:"2026-12-17", title:"1학기 종업식", time:"종일", ic:"📘", cls:"c-school", meta:"학사 일정" },
     { s:"2026-12-18", e:"2027-01-05", title:"겨울 · 크리스마스 방학", time:"방학", ic:"❄️", cls:"c-break", meta:"1/4~5 교직원 연수" },
@@ -762,6 +767,10 @@
     "디지털 웰빙 워크숍":"디지털 웰빙",
     "커뮤니티 축구 대회":"축구 대회",
     "크리스마스 캐롤 행사":"캐롤 행사",
+    "U11 FOBISIA 트라이얼 · 육상":"FOBISIA 육상",
+    "U11 FOBISIA 트라이얼 · 축구":"FOBISIA 축구",
+    "U11 FOBISIA 트라이얼 · 수영":"FOBISIA 수영",
+    "U11 FOBISIA 트라이얼 · 티볼":"FOBISIA 티볼",
     "겨울 · 크리스마스 방학":"겨울방학",
     "2학기 등록금 납부 기한":"등록금 마감",
     "주니어 수영 10회":"주니어 수영",
@@ -780,6 +789,11 @@
     return EVENTS.some(function(ev){ return ev.cls === "c-break" && k >= ev.s && k <= ev.e; });
   }
   function isNoSchool(d){ return NO_SCHOOL.indexOf(ymd(d)) >= 0; }
+  /* 07:15 등교 버스보다 이른 아침 일정이 있는 날 */
+  function isEarlyStart(d){
+    var k = ymd(d);
+    return EVENTS.some(function(ev){ return ev.early && k >= ev.s && k <= ev.e; });
+  }
 
   /* ── 요일 고정 일정 ───────────────────────── */
   var WEEKLY = {
@@ -1088,7 +1102,8 @@
     if(wdd === 0 || wdd === 6) return null;
     var inWeek = ymd(d) >= BUS_WEEK.start && ymd(d) <= BUS_WEEK.end;
     var out = inWeek && BUS[wdd] ? BUS[wdd].out : "주간 안내 확인";
-    return [ { k:"등교", v:"07:15 · B22" }, { k:"하교", v:out } ];
+    var drop = isEarlyStart(d) ? "직접 등교 · 07:00" : "07:15 · B22";
+    return [ { k:"등교", v:drop }, { k:"하교", v:out } ];
   }
   function renderDayPanel(){
     $("#dpDate").innerHTML = dayKo(selected) + (sameDay(selected,today)? ' <span class="tag gold">오늘</span>':"");
@@ -1117,9 +1132,11 @@
       $("#dpBus").innerHTML = rows.map(function(r){ return '<tr><td>'+r.k+'</td><td>'+r.v+'</td></tr>'; }).join("");
       $("#dpBusNote").style.display = "";
       var inWeek = ymd(selected) >= BUS_WEEK.start && ymd(selected) <= BUS_WEEK.end;
-      $("#dpBusNote").textContent = inWeek
-        ? "이번 주(11/16~11/20) 시간표입니다. 하교는 성인 대면 인수가 필요합니다."
-        : "등교는 매일 07:15 B22 · 하교 시간표는 주 단위 안내로 옵니다.";
+      $("#dpBusNote").textContent = isEarlyStart(selected)
+        ? "07:00 트라이얼이 있어 스쿨버스(07:15) 대신 직접 등교해야 합니다."
+        : (inWeek
+          ? "이번 주(11/16~11/20) 시간표입니다. 하교는 성인 대면 인수가 필요합니다."
+          : "등교는 매일 07:15 B22 · 하교 시간표는 주 단위 안내로 옵니다.");
     }
   }
 
